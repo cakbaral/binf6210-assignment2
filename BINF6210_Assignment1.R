@@ -20,15 +20,23 @@ df_Plasmodium <- read_tsv("Plasmodium_BOLD_data.tsv") %>%
   filter(!is.na(species_name) & !is.na(lat) & !is.na(lon))
 View(df_Plasmodium)
 
-## Edit 1----
-# in the original, Write_tsv writes to current working directory. while ../data/ tries to read from a data folder that is one level up from the current directory. the binf6210-assignment2 directory, when forked through github, does not have /data but simply Plasmodium_BOLD_data.tsv, so ../data/ was not necessary I think?
 
+
+## Edit 1----
+# in the original, Write_tsv writes to current working directory. while ../data/ tries to read from a data folder that is one level up from the current directory. the binf6210-assignment2 directory, when forked through github, does not have /data but simply Plasmodium_BOLD_data.tsv, so I think ../data/ actually might be not necessary! but im not sure if thats because of the working directory that its in on my end.
+
+# Also, adding data summary step after major changes to the data being used might be helpful for reproduceability
+
+# Like checking dataset dimensions after filtering.
+cat("Rows:", nrow(df_Plasmodium), "\n")
+# Rows: 1445
+cat("Columns:", ncol(df_Plasmodium), "\n\n")
+# Columns: 80
 
 
 ## Research Question----
 
 ## How does geographical location, as defined by latitude, affect the number of recorded Barcode Index Numbers (BINs) for different species in the Plasmodium genus and, in turn, the human risk of contracting malaria?
-
 
 ## Analysis 1----
 ## Which geographical latitudes are the majority of all Plasmodium BINs distributed?
@@ -43,14 +51,14 @@ hist(df_Plasmodium$lat, col = "orange", main = "Distribution of Plasmodium BINs 
 
 
 ## Edit 2-----
-# I would try and separate the bars in the graph with labeled increments like 1-5 degrees, 5-10 degrees, etc. just makes it a little clearer and easier on the eyes.
+# Maybe we could try using ggplot and separating the bars in the graph with labeled increments like 1-5 degrees, 5-10 degrees, etc. just to try and make it a little clearer.
 
-# starting by creating those a dataframe of just bin uris and latitude values to get the incremental "bins" from later.
+# starting by creating a dataframe of just bin uris and latitude values to get the incremental "bins" from later.
 
 Lat.Bin.df <- df_Plasmodium %>%
   filter(!is.na(lat))
 
-# I would have a line that shows what data you are using and the number of elements in the data, for reproduceability. not sure if its necessary but its nice to know how many latitude values you had so I can compare to how many I have to ensure I'm using the right, and properly filtered, data.
+# We could add another few summary lines for this data frame too! I'm not sure if its necessary but its nice to know how many latitude values you had so I can compare to how many I have to ensure I'm using the right, and properly filtered, data.
 
 cat("Records with latitude:", nrow(Lat.Bin.df), "\n")
 # Records with latitude: 1445
@@ -58,7 +66,7 @@ cat("Latitude range:", round(min(Lat.Bin.df$lat)), "-",
   round(max(Lat.Bin.df$lat)), "degrees\n")
 # Latitude range: -26 - 51 degrees
 
-# this creates the actual 5 degree incremental bins for latitude
+# we can use this to create the 5 degree incremental bins for latitude.
 
 Lat.Bin.df <- Lat.Bin.df %>%
   mutate(lat_bin = cut(lat,
@@ -67,8 +75,7 @@ Lat.Bin.df <- Lat.Bin.df %>%
       by = 5),
     include.lowest = TRUE))
 
-# this counts the # of Uris(records) in each lat bin
-
+# and this to count the # of Uris(records) in each lat bin
 lat_counts <- Lat.Bin.df %>%
   group_by(lat_bin) %>%
   summarise(n_records = n(), .groups = "drop") %>%
@@ -76,7 +83,7 @@ lat_counts <- Lat.Bin.df %>%
     lat_label = factor(lat_label, levels = gsub(",", "-", levels(lat_bin)))) # and this one is needed to keep the correct order. (I'm not even sure why it puts them in all out of order without it but this is the only way i could get it to work)
 
 
-# graph Latitudinal Pattern using ggplot, I like the look more and i feel like it gives you more control
+# graph Latitudinal Pattern using ggplot, I like the look of it and i feel like it gives you more control
 
 ggplot(lat_counts, aes(x = lat_label, y = n_records, group = 1)) +
   geom_bar(stat = "identity", fill = "orange") +
@@ -116,15 +123,14 @@ ggplot(data = df_Plasmodium_dispersion) +
 
 ## Edit 3 ----
 
-# I noticed that some of the Plasmodium vivax species were listed as Plasmodium cf. vivax (cf meaning uncertainty in identification/declaration of species id?) so I removed the cf so they could be used in the analysis. this didnt effect the graph but i thought it might be important.
+# I noticed that some of the Plasmodium vivax species were listed as Plasmodium cf. vivax (cf meaning uncertainty in identification/declaration of species id i think?) so I removed the cf so they could be used in the analysis. this didnt effect the graph but i thought it might be important.
 
 df_Plasmodium <- df_Plasmodium %>%
   mutate(species_name = ifelse(species_name == "Plasmodium cf. vivax",
     "Plasmodium vivax",
     species_name))
 
-# I used tidyverse pipes and filter and select functions, along with %in% instead of all the == to condense the code a bit and make it easier to follow. not necessary but it creates 1 dataframe in one go rather than having to make df to filter rows and one to select columns.
-
+# To condense the code a bit and make it easier to follow, we can use tidyverse pipes and filter and select functions, along with %in% instead of the "==". This is not necessary but it creates 1 dataframe in one go rather than having to make df to filter rows and one to select columns.
 
 
 df_Plasmodium_dispersion2 <- df_Plasmodium %>%
@@ -136,14 +142,28 @@ df_Plasmodium_dispersion2 <- df_Plasmodium %>%
   dplyr::select(species_name, lon, lat)
 
 
-# instead of adding jitter, I thought maybe you could make points that represented several records with identical lat, long, & species name larger or darker in colour! It definitely gives a slightly different effect so if this is not what you were going for I completely understand. I just feel as though it might help reduce some confusion for someone who doesnt quite understand jitter.
+# and we could do a quick summary again too
+cat("Records of the 5 species:", nrow(df_Plasmodium_dispersion2), "\n")
+# Records with latitude: 1133
+cat("Latitude ranges of the 5 species:", round(min(df_Plasmodium_dispersion2$lat)), "-",
+  round(max(df_Plasmodium_dispersion2$lat)), "degrees\n")
+# Latitude range: -19 - 39 degrees
+cat("Longitude ranges of the 5 species:", round(min(df_Plasmodium_dispersion2$lon)), "-",
+  round(max(df_Plasmodium_dispersion2$lon)), "degrees\n")
+# Longitude ranges of the 5 species: -89 - 167 degrees
 
-# first needed to calculate counts for each unique combination of lat long and species to create the points that will be adjusted based on number of duplicates.
+
+# this also gives us some interesting insight on the latitude ranges of the 5 higher risk species! its intersting to see that they seem to span a smaller range than others (-19, - 39 vs -26 - 51)
+
+# instead of adding jitter, I thought maybe we could make points that represented several records with identical lat, long, & species name larger or darker in colour! It definitely gives a slightly different effect so if this is not what you were going for I completely understand. I just feel as though it might help reduce some confusion for someone who doesnt quite understand jitter.
+
+# first need to calculate counts for each unique combination of lat long and species to create the points that will be adjusted based on number of duplicates.
 
 df_Plasmodium_counts <- df_Plasmodium_dispersion %>%
   group_by(lat, lon, species_name) %>%
   summarise(n_records = n(), .groups = "drop") %>%
   arrange(desc(n_records))  # this line sorts so largest are plotted first, without it some of the smaller points were being hidden under the larger ones and I didn't notice until I added transparency later
+
 
 # I had to plot with custom colors as the original ones blended in together a little too much. I tried to use the colour blind safe ones but I'm not sure if they really work.
 
@@ -165,7 +185,7 @@ ggplot(data = df_Plasmodium_counts, aes(x = lon, y = lat, colour = species_name)
   theme_minimal()
 
 
-# this may not look as nice, and its a little more complicate code length-wise, but i feel as though it helps emphasize that some species are actually coming from identical lat and long values.
+# this may not look as nice, and its a little more complicated, code length-wise, but i feel as though it helps emphasize that some species are actually coming from identical lat and long values. it also ensures that the graph looks the same every single time, as the jitter added previously resulted in a slightly different graph each time it was run.
 
 
 
@@ -196,7 +216,7 @@ exp(coef(malaria_prob))
 
 ## Edit 4 ----
 
-# here I used dyplr's case_when() function instead of the ifelse function and tidyverse pipes again to make the code a little easier to follow (i love dyplr & tidyverse just personal preference :) )
+# here I used dyplr's case_when() function instead of the ifelse function and tidyverse pipes again to make the code a little easier to follow (i like it like this but its just personal preference :) )
 
 df_Plasmodium <- df_Plasmodium %>%
   mutate(risk = case_when(
@@ -207,10 +227,10 @@ df_Plasmodium <- df_Plasmodium %>%
 
 # test dataframe
 df_Plasmodium_risk_test <- df_Plasmodium %>%
-  select(species_name, risk, lon, lat)
+  dplyr::select(species_name, risk, lon, lat)
 
 
-# there is no data for likelihood of contracting malaria in a geographical region, the data used is more accurately described as the frequency of higher-risk species at varrying latitudes and longitudes. there are many things that play into infection risk and though an increased frequency of high risk species may effect the frequency of malaria there may be other factors in play that effect the number of plasmodium samples recorded.
+# I was a little confused here, there is no data for likelihood of contracting malaria in a geographical region, the data that was used is more accurately described as the frequency of higher-risk species at varrying latitudes and longitudes. there are many things that play into infection risk and though an increased frequency of high risk species may effect the frequency of malaria there may be other factors in play that effect the number of plasmodium samples recorded. So I'm not sure that this is the best test to run.
 
 # The WHO states that the African Region continues to carry a disproportionately high share of the global malaria burden, with  Nigeria (30.9%), the Democratic Republic of the Congo (11.3%), Niger (5.9%) and United Republic of Tanzania making up over half of the deaths in all of Africa (4.3%). https://www.who.int/news-room/fact-sheets/detail/malaria.
 
@@ -223,8 +243,7 @@ df_Plasmodium_risk_test <- df_Plasmodium %>%
 # summarise(n_high_risk = n(), .groups = "drop") %>%
 # arrange(desc(n_high_risk))
 
-# and Nigeria unfortunately wasn't on the list. anyway sorry for the tangent haha.
-
+# and Nigeria unfortunately wasn't on the list. I'm trying to think of a better way to model this or a similar but slightly different analysis question that could be addressed instead.
 
 
 
@@ -234,6 +253,59 @@ df_Plasmodium_risk_test <- df_Plasmodium %>%
 
 # the line exp(coef(malaria_prob)), converts logistic regression coefficients into odds ratios. where, an odds ratio > 1, increases odds of being in a higher risk category and odds ratio < 1, decreases odds of being in a higher risk category.
 
-# so the resulting long = 1.0108553 and lat = 0.9682605 mean: each unit increase in longitude increases the odds of higher risk by 1.08% and each unit increase in latitude decreases the odds of higher risk by 0.032%.
+# so the resulting long = 1.0108553 and lat = 0.9682605, mean: each unit increase in longitude increases the odds of higher risk by 1.08% and each unit increase in latitude decreases the odds of higher risk by 0.032%.
 
 # which I do not think is the analysis you were going for. MAYBE. im not too sure myself.
+
+
+# Instead you could analize Risk level by country!
+
+# Countries with highest proportion of high-risk records
+country_risk_profile <- df_Plasmodium %>%
+  filter(!is.na(country), !is.na(risk)) %>%
+  group_by(country) %>%
+  summarise(
+    total_records = n(),
+    high_risk_count = sum(risk == "High"),
+    moderate_risk_count = sum(risk == "Moderate"),
+    low_risk_count = sum(risk == "Low"),
+    percent_high = round((high_risk_count / total_records) * 100, 1),
+    .groups = "drop"
+  ) %>%
+  filter(total_records >= 5) %>%  # Minimum sample size
+  arrange(desc(percent_high))
+
+# Visualize top countries
+top_risk_countries <- country_risk_profile %>% head(15)
+
+ggplot(top_risk_countries, aes(x = reorder(country, percent_high), y = percent_high)) +
+  geom_col(aes(fill = percent_high)) +
+  geom_text(aes(label = paste0(percent_high, "%")), hjust = -0.2, size = 3) +
+  scale_fill_gradient(low = "orange", high = "darkred") +
+  coord_flip() +
+  labs(
+    title = "Countries with Highest Proportion of High-Risk Malaria Species",
+    x = "Country",
+    y = "Percentage of High-Risk Records (%)",
+    fill = "% High Risk"
+  ) +
+  theme_minimal()
+
+
+# this gives a great visual for all the very high risk countries!
+
+
+# Or could you geographically map risk levels as points (but this one feels a little too similar to analysis 2)
+
+
+# Map risk levels geographically
+ggplot(df_Plasmodium, aes(x = lon, y = lat, color = risk)) +
+  geom_point(alpha = 0.6, size = 2) +
+  scale_color_manual(values = c("Low" = "green", "Moderate" = "orange", "High" = "red")) +
+  labs(
+    title = "Geographic Distribution of Malaria Risk Levels",
+    x = "Longitude",
+    y = "Latitude",
+    color = "Risk Level"
+  ) +
+  theme_minimal()
