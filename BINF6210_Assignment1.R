@@ -1,7 +1,3 @@
-## BINF*6210: Assignment 1----
-## Student Name: Cyrus Akbarally
-## Student Number: 1099054
-
 ############################################################### .
 # Analysis of Plasmodium Biodiversity Patterns and Associated Changes in Risk levels
 #
